@@ -143,7 +143,18 @@ fprintf('منبع W: %s\n',W_source);
 
 case_names = {'Nominal','Ad -20%','Ad +20%','Ap -20%','Ap +20%','hA -20%','hA +20%'};
 fields     = {'','Ad','Ad','Ap','Ap','hA','hA'};
-factors    = [1,0.8,1.2,0.8,1.2,0.8,1.2];
+% Uncertainty level: 20 % by default. Another level: opts.unc_level = 0.10
+unc_level = 0.20;
+if isfield(opts,'unc_level') && ~isempty(opts.unc_level)
+    unc_level = opts.unc_level;
+end
+unc_pct = round(100*unc_level);
+factors = [1,1-unc_level,1+unc_level,1-unc_level,1+unc_level,1-unc_level,1+unc_level];
+case_names = {'Nominal', ...
+    sprintf('Ad -%d%%',unc_pct),sprintf('Ad +%d%%',unc_pct), ...
+    sprintf('Ap -%d%%',unc_pct),sprintf('Ap +%d%%',unc_pct), ...
+    sprintf('hA -%d%%',unc_pct),sprintf('hA +%d%%',unc_pct)};
+fprintf('Parameter uncertainty in this run: +-%d %%\n',unc_pct);
 
 nC = numel(case_names);
 
@@ -276,7 +287,7 @@ if opts.make_plots && any(ok)
 
     xlabel('Re(\lambda)  [1/h]');
     ylabel('Im(\lambda)  [1/h]');
-    title('Closed-loop poles for nominal and +-20% parameter cases');
+    title(sprintf('Closed-loop poles for nominal and +-%d%% parameter cases',unc_pct));
 end
 
 %% ------------------------------------------------------------------

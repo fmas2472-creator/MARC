@@ -125,7 +125,19 @@ case_names = { ...
     'hA -20%', 'hA +20%'};
 
 fields = {'','Ad','Ad','Ap','Ap','hA','hA'};
-factors = [1,0.8,1.2,0.8,1.2,0.8,1.2];
+% Uncertainty level: 20 % by default. Another level comes from outside,
+% for example cfg_override.unc_level = 0.10 (see part15_uncertainty_levels.m).
+unc_level = 0.20;
+if isfield(cfg,'unc_level') && ~isempty(cfg.unc_level)
+    unc_level = cfg.unc_level;
+end
+unc_pct = round(100*unc_level);
+factors = [1,1-unc_level,1+unc_level,1-unc_level,1+unc_level,1-unc_level,1+unc_level];
+case_names = {'Nominal', ...
+    sprintf('Ad -%d%%',unc_pct),sprintf('Ad +%d%%',unc_pct), ...
+    sprintf('Ap -%d%%',unc_pct),sprintf('Ap +%d%%',unc_pct), ...
+    sprintf('hA -%d%%',unc_pct),sprintf('hA +%d%%',unc_pct)};
+fprintf('Parameter uncertainty in this run: +-%d %%\n',unc_pct);
 
 controller_names = {'PI','MIT'};
 
@@ -293,6 +305,7 @@ for ic = cases
         results(ic,jc).ym = ym;
         results(ic,jc).u = uu;
         results(ic,jc).u_raw = raw;
+        results(ic,jc).x = ZZ(:,1:7);      % plant states (used by part16_gel_effect.m)
         results(ic,jc).IAE = iae;
         results(ic,jc).final_error = final_error;
         results(ic,jc).saturation = saturation;
@@ -447,6 +460,11 @@ end
 function dz = uncertainty_ode(t,z,p,c,controller_id)
 
 x = z(1:7);
+
+% Gel effect scenario (optional, see part16_gel_effect.m): kt is multiplied by a factor
+if isfield(c,'gel_mode') && ~isempty(c.gel_mode)
+    p.At = part16_gel_factor(c,t,x,p)*p.At;
+end
 xm = z(8:11);
 
 y = reactor_output(x,p,t)-c.ybase;
